@@ -14,7 +14,9 @@ if(TARGET modules)
     # Use the role API of whichever CoA bot modules are linked into this target.
     if(TARGET coa AND "mod-playerbots" IN_LIST STATIC_SCRIPT_MODULES
         AND EXISTS "${CMAKE_SOURCE_DIR}/modules/mod-playerbots/src/Ai/Class/Coa/CoaSpecialization.h")
-        set_property(SOURCE "${CMAKE_CURRENT_LIST_DIR}/src/helpers/pbc_scene_helpers.cpp"
+        set_property(SOURCE
+            "${CMAKE_CURRENT_LIST_DIR}/src/events/pbc_player_scripts.cpp"
+            "${CMAKE_CURRENT_LIST_DIR}/src/helpers/pbc_scene_helpers.cpp"
             APPEND PROPERTY COMPILE_DEFINITIONS PBC_COA_SQUIDBOTS)
     endif()
     if(TARGET coa AND "mod-coa-playerbots" IN_LIST STATIC_SCRIPT_MODULES

@@ -28,6 +28,11 @@
 #include "WorldSession.h"
 #include "GameTime.h"
 
+#ifdef PBC_COA_SQUIDBOTS
+#include "CoaLive.h"
+#include "Playerbots.h"
+#endif
+
 #include <algorithm>
 #include <ctime>
 #include <random>
@@ -68,6 +73,13 @@ static void HandleChatMessage(Player* sender, uint32 type, uint32 lang,
     {
         if (!PBC_IsBot(whisperTarget))
             return;
+
+#ifdef PBC_COA_SQUIDBOTS
+        // CoA Live answers a real player's whisper to a random bot from what the bot really did; a second, invented
+        // answer from the LLM would contradict it.
+        if (CoaLive::AnswersWhispers(GET_PLAYERBOT_AI(whisperTarget), sender->GetGUID()))
+            return;
+#endif
 
         PBC_DispatchWhisperEvent(sender, whisperTarget, msg);
         return;
