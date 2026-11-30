@@ -8,6 +8,7 @@
 #include "pbc_utils.h"
 #include "pbc_locales.h"
 #include "pbc_item_helpers.h"
+#include "pbc_facts_helpers.h"
 #include "pbc_bot_helpers.h"
 #include "pbc_quest_helpers.h"
 #include "pbc_group_helpers.h"
@@ -99,6 +100,55 @@ static void HandleChatMessage(Player* sender, uint32 type, uint32 lang,
 }
 
 // ---------------------------------------------------------------------------
+// DispatchItemFoundEvent  (loot and group rolls)
+//
+// A rare or better weapon or armor piece is an event for the whole party.
+// A character that itself receives a piece it can wear, better than what it
+// has in that slot, may speak about it (PBC.ReplyChanceItemUpgrade); that
+// also covers uncommon items.
+// ---------------------------------------------------------------------------
+
+static void DispatchItemFoundEvent(Player* player, Item* item)
+{
+    if (!item->IsInWorld()) return;
+
+    ItemTemplate const* tmpl = item->GetTemplate();
+    if (!tmpl) return;
+    if (!(PBC_LOOT_EVENT_ITEM_CLASSES & (1u << tmpl->Class))) return;
+
+    PBC_BotFacts facts;
+    if (g_PBC_ReplyChanceItemUpgrade > 0 && tmpl->Quality >= ITEM_QUALITY_UNCOMMON &&
+        PBC_IsBot(player) && PBC_BotIsGroupedWithRealPlayer(player))
+    {
+        std::string fact = PBC_BuildLootFactStr(player, tmpl);
+        if (!fact.empty())
+            facts[player->GetGUID().GetCounter()] = fact;
+    }
+
+    if (facts.empty() && tmpl->Quality < ITEM_QUALITY_RARE) return;
+
+    std::string itemName = PBC_GetItemName(item->GetEntry());
+    if (itemName.empty())
+        itemName = tmpl->Name1;
+    std::string phrase   = PBC_BuildItemPhrase(tmpl);
+
+    if (!facts.empty())
+    {
+        // The event line is only read by the character that got the item.
+        PBC_DispatchGroupEvent(player,
+            PBC_MakeEventLine(PBC_Localize("You have received {0} named {1}", phrase, itemName)),
+            PBC_Localize("{0} received {1} named {2}", player->GetName(), phrase, itemName),
+            g_PBC_ReplyChanceItemUpgrade, /*notifyRealPlayers=*/false, &facts);
+        return;
+    }
+
+    PBC_DispatchGroupEvent(player,
+        PBC_MakeEventLine(PBC_Localize("The party has found {0} named {1}", phrase, itemName)),
+        PBC_Localize("The party acquired {0} named {1}", phrase, itemName),
+        g_PBC_ReplyChanceItem);
+}
+
+// ---------------------------------------------------------------------------
 // PBC_PlayerEvents
 // ---------------------------------------------------------------------------
 
@@ -115,6 +165,7 @@ PBC_PlayerEvents::PBC_PlayerEvents() : PlayerScript("PBC_PlayerEvents",
     PLAYERHOOK_ON_DUEL_END,
     PLAYERHOOK_ON_LEVEL_CHANGED,
     PLAYERHOOK_ON_CREATURE_KILL,
+    PLAYERHOOK_ON_CREATURE_KILLED_BY_PET,
     PLAYERHOOK_ON_PLAYER_COMPLETE_QUEST,
     PLAYERHOOK_ON_PLAYER_JUST_DIED,
 }) {}
@@ -144,21 +195,7 @@ void PBC_PlayerEvents::OnPlayerLootItem(Player* player, Item* item, uint32 /*cou
 {
     if (!g_PBC_Enable) return;
     if (!PBC_PTR_VALID(player) || !PBC_PTR_VALID(item)) return;
-    if (!item->IsInWorld()) return;
-
-    ItemTemplate const* tmpl = item->GetTemplate();
-    if (!tmpl || tmpl->Quality < ITEM_QUALITY_RARE) return;
-    if (!(PBC_LOOT_EVENT_ITEM_CLASSES & (1u << tmpl->Class))) return;
-
-    std::string itemName = PBC_GetItemName(item->GetEntry());
-    if (itemName.empty())
-        itemName = tmpl->Name1;
-    std::string phrase   = PBC_BuildItemPhrase(tmpl);
-
-    PBC_DispatchGroupEvent(player,
-        PBC_MakeEventLine(PBC_Localize("The party has found {0} named {1}", phrase, itemName)),
-        PBC_Localize("The party acquired {0} named {1}", phrase, itemName),
-        g_PBC_ReplyChanceItem);
+    DispatchItemFoundEvent(player, item);
 }
 
 void PBC_PlayerEvents::OnPlayerQuestRewardItem(Player* player, Item* item, uint32 /*count*/)
@@ -185,21 +222,7 @@ void PBC_PlayerEvents::OnPlayerGroupRollRewardItem(Player* player, Item* item, u
 {
     if (!g_PBC_Enable) return;
     if (!PBC_PTR_VALID(player) || !PBC_PTR_VALID(item)) return;
-    if (!item->IsInWorld()) return;
-
-    ItemTemplate const* tmpl = item->GetTemplate();
-    if (!tmpl || tmpl->Quality < ITEM_QUALITY_RARE) return;
-    if (!(PBC_LOOT_EVENT_ITEM_CLASSES & (1u << tmpl->Class))) return;
-
-    std::string itemName = PBC_GetItemName(item->GetEntry());
-    if (itemName.empty())
-        itemName = tmpl->Name1;
-    std::string phrase   = PBC_BuildItemPhrase(tmpl);
-
-    PBC_DispatchGroupEvent(player,
-        PBC_MakeEventLine(PBC_Localize("The party has found {0} named {1}", phrase, itemName)),
-        PBC_Localize("The party acquired {0} named {1}", phrase, itemName),
-        g_PBC_ReplyChanceItem);
+    DispatchItemFoundEvent(player, item);
 }
 
 void PBC_PlayerEvents::OnPlayerDuelEnd(Player* winner, Player* loser, DuelCompleteType type)
@@ -251,7 +274,15 @@ void PBC_PlayerEvents::OnPlayerCreatureKill(Player* killer, Creature* killed)
     if (!g_PBC_Enable) return;
     if (!PBC_PTR_VALID(killer) || !PBC_PTR_VALID(killed)) return;
 
+    PBC_NoteBossKilled(killed);
     PBC_TrackGroupKill(killer, killed);
+}
+
+void PBC_PlayerEvents::OnPlayerCreatureKilledByPet(Player* /*petOwner*/, Creature* killed)
+{
+    if (!g_PBC_Enable) return;
+
+    PBC_NoteBossKilled(killed);
 }
 
 void PBC_PlayerEvents::OnPlayerJustDied(Player* player)

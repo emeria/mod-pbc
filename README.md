@@ -152,6 +152,7 @@ Two config options control debug output:
 - [Events](docs/EVENTS.md) — list of in-game events characters can react to
 - [Commands](docs/COMMANDS.md) — available in-game and console commands
 - [Prompts](docs/PROMPTS.md) — prompt templates, customization and template variables
+- [Game facts](docs/FACTS.md): facts from the game for prompts, boss notes and the moments to speak
 - [API Reference](docs/API.md) — HTTP API and WebSocket documentation
 - [Frontend](frontend/README.md) — web interface build and development
 

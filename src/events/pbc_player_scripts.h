@@ -39,6 +39,7 @@ public:
     void OnPlayerDuelEnd(Player* winner, Player* loser, DuelCompleteType type) override;
     void OnPlayerLevelChanged(Player* player, uint8 oldLevel) override;
     void OnPlayerCreatureKill(Player* killer, Creature* killed) override;
+    void OnPlayerCreatureKilledByPet(Player* petOwner, Creature* killed) override;
     void OnPlayerCompleteQuest(Player* player, Quest const* quest) override;
     void OnPlayerJustDied(Player* player) override;
 };

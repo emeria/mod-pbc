@@ -22,6 +22,8 @@ struct PBC_PartyState
     std::string candidateLocation;     // New zone being debounced
     uint32_t locationStableCycles = 0;
     bool   baselineLogged = false;     // One-shot: log when baseline is first set
+    uint32_t lastDungeonInstanceId = 0; // Instance the "entered the dungeon" event last fired for
+    uint32_t bossPollCycles = 0;        // Cycles since the last look for a boss ahead
 };
 
 extern std::unordered_map<uint32_t, PBC_PartyState> g_PBC_PartyStates;

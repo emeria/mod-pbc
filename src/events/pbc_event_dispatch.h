@@ -3,10 +3,15 @@
 
 #include <cstdint>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 class Player;
 struct PBC_EventItem;
+
+// Per-character facts for one event: character GUID counter -> fact text.
+// The text reaches the prompt as {event_facts}.
+using PBC_BotFacts = std::unordered_map<uint64_t, std::string>;
 
 // ---------------------------------------------------------------------------
 // Narrator event formatting helpers
@@ -35,10 +40,18 @@ void PBC_NotifyRealPlayersInGroup(Player* anchor, const std::string& eventLine);
 //   ev.source.narratorText; histLine is derived automatically.
 // notifyRealPlayers=false: suppress the narrator system message sent to real
 // players in the group (used for combat events, which can be very frequent).
+// botFacts: when given, only the characters listed in it may respond, each
+// with its own fact text.  The anchor may be one of them, so a character can
+// speak about something that happened to itself.
 // ---------------------------------------------------------------------------
 void PBC_DispatchGroupEvent(Player* anchor, const std::string& eventLine,
                              const std::string& narratorText, uint32_t chance,
-                             bool notifyRealPlayers = true);
+                             bool notifyRealPlayers = true,
+                             const PBC_BotFacts* botFacts = nullptr);
+
+// True when a chat message reads as a question: it has a question mark or
+// starts with a question word.  Used by PBC.ReplyOnlyToQuestions.
+bool PBC_LooksLikeQuestion(const std::string& message);
 
 // ---------------------------------------------------------------------------
 // Roll bots with decaying penalty.  Does NOT shuffle — caller should shuffle

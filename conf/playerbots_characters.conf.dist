@@ -229,6 +229,73 @@ PBC.LocationChangeDebounceCycles = 5
 
 
 # --------------------------------------------
+# GAME FACTS
+# --------------------------------------------
+# See docs/FACTS.md for the prompt variables these settings feed.
+
+# PBC.ReplyChanceDungeonEntered
+#     Description: The percent chance (0-100) that a character would react when the party
+#                  walks into a dungeon. Replaces PBC.ReplyChanceLocationChanged for that
+#                  arrival. Coming back into the same instance (after a wipe) is silent.
+#     Default:     15
+PBC.ReplyChanceDungeonEntered = 15
+
+# PBC.BossNotesPath
+#     Description: Path to the boss notes file, relative to the worldserver binary or
+#                  absolute. One boss per line:
+#                      map id | creature entry | order | boss name | note
+#                  The note is what the party knows about the fight, in one or two
+#                  sentences you write yourself. A boss without a line gets no tactic.
+#                  Empty = no boss notes. Reloaded by .chars reload.
+#     Example:     PBC.BossNotesPath = "../../../modules/mod-pbc/boss-notes.example.txt"
+#     Default:     ""
+PBC.BossNotesPath = ""
+
+# PBC.ReplyChanceBossAhead
+#     Description: The percent chance (0-100) that a character would react when the party
+#                  comes close to a living boss that has a line in the boss notes file,
+#                  before the pull. Fires once per boss per instance.
+#                  0 = the event is off.
+#     Default:     0
+PBC.ReplyChanceBossAhead = 0
+
+# PBC.BossAheadRange
+#     Description: Distance in yards at which a boss counts as "ahead" of the party leader.
+#     Default:     60
+PBC.BossAheadRange = 60
+
+# PBC.ReplyChanceWipe
+#     Description: The percent chance (0-100) that a character would react once the party
+#                  is back on its feet after every member died in a fight.
+#                  0 = the event is off.
+#     Default:     0
+PBC.ReplyChanceWipe = 0
+
+# PBC.ReplyChanceItemUpgrade
+#     Description: The percent chance (0-100) that a character would speak when it receives
+#                  an uncommon (green) or better weapon or armor piece that it can wear and
+#                  that has a higher item level than what it has in that slot. Only that
+#                  character may react.
+#                  0 = the event is off.
+#     Default:     0
+PBC.ReplyChanceItemUpgrade = 0
+
+# PBC.ReplyOnlyToQuestions
+#     Description: When enabled (1), a say, yell or group message that mentions no character
+#                  gets a reply only if it reads as a question (it has a question mark or
+#                  starts with a question word). Mentions and whispers are not affected.
+#     Default:     0
+PBC.ReplyOnlyToQuestions = 0
+
+# PBC.MaxRepliesPerEvent
+#     Description: The most characters that may react to one event, on top of the characters
+#                  a message mentions by name. 0 = no limit (PBC.RollPenaltyOnAnswer alone
+#                  decides).
+#     Default:     0
+PBC.MaxRepliesPerEvent = 0
+
+
+# --------------------------------------------
 # HTTP SERVER
 # --------------------------------------------
 

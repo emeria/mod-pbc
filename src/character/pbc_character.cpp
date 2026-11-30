@@ -8,6 +8,7 @@
 #include "pbc_locales.h"
 #include "pbc_scene_helpers.h"
 #include "pbc_equipment_helpers.h"
+#include "pbc_facts_helpers.h"
 #include "pbc_log.h"
 #include "DatabaseEnv.h"
 #include "Player.h"
@@ -55,6 +56,13 @@ PBC_VarMap PBC_BuildVarMap(Player* bot, const std::string& event)
     vars["equipment"]    = PBC_BuildEquipmentStr(bot);
     vars["char_group"]   = PBC_BuildGroupStatusStr(bot);
     vars["char_los"]     = PBC_BuildLosStr(bot);
+    vars["char_spec"]     = PBC_SpecStr(bot);
+    vars["char_spec_context"] = vars["char_spec"].empty()
+        ? std::string() : PBC_Localize("Your specialization is {0}.", vars["char_spec"]);
+    vars["gear_facts"]    = PBC_BuildGearFactsStr(bot);
+    vars["shared_quests"] = PBC_BuildSharedQuestsStr(bot);
+    vars["dungeon_facts"] = PBC_BuildDungeonFactsStr(bot);
+    vars["event_facts"]   = "";
 
     if (!event.empty())
         vars["event"] = event;
@@ -79,6 +87,13 @@ PBC_VarMap PBC_BuildVarMapFromSnapshot(const PBC_CharacterSnapshot& snap, const 
     vars["equipment"]    = snap.equipment;
     vars["char_group"]   = snap.charGroup;
     vars["char_los"]     = snap.charLos;
+    vars["char_spec"]     = snap.charSpec;
+    vars["char_spec_context"] = snap.charSpec.empty()
+        ? std::string() : PBC_Localize("Your specialization is {0}.", snap.charSpec);
+    vars["gear_facts"]    = snap.gearFacts;
+    vars["shared_quests"] = snap.sharedQuests;
+    vars["dungeon_facts"] = snap.dungeonFacts;
+    vars["event_facts"]   = snap.eventFacts;
 
     if (!event.empty())
         vars["event"] = event;
@@ -773,6 +788,12 @@ PBC_CharacterSnapshot PBC_SnapshotCharacter(Player* bot)
 
     // Line-of-sight
     snap.charLos = PBC_BuildLosStr(bot);
+
+    // Game facts
+    snap.charSpec     = PBC_SpecStr(bot);
+    snap.gearFacts    = PBC_BuildGearFactsStr(bot);
+    snap.sharedQuests = PBC_BuildSharedQuestsStr(bot);
+    snap.dungeonFacts = PBC_BuildDungeonFactsStr(bot);
 
     // Capture the current global history into the snapshot's local copy
     // using pre-rendered strings so the event thread never needs name lookups.

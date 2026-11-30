@@ -45,6 +45,10 @@ void PBC_ForgetCoaWeather(Player* player);
 // "healer", "ranged DPS", or the class name for hybrids.
 std::string PBC_RoleStr(Player* bot);
 
+// Returns the name of the character's active CoA specialization, e.g.
+// "Protection".  Empty on stock AzerothCore or when it has none.
+std::string PBC_SpecStr(Player* bot);
+
 // Turns a known CoA combat role into a line for the default context template.
 std::string PBC_CombatRoleContext(std::string const& role);
 
