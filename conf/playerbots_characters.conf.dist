@@ -287,6 +287,16 @@ PBC.ReplyChanceItemUpgrade = 0
 #     Default:     0
 PBC.ReplyOnlyToQuestions = 0
 
+# PBC.ItemQuestAnswers
+#     Description: CoA realms with SquidBots and CoA Live only. When enabled (1), a player's
+#                  question about a linked item or quest ("where do I find these") is answered
+#                  by the one character CoA Live picked, from the facts CoA Live read in the
+#                  world database; they reach the prompt as {event_facts}. Turn it on only with
+#                  prompts that use {event_facts} (see docs/FACTS.md). When disabled (0),
+#                  CoA Live says its own plain answer.
+#     Default:     0
+PBC.ItemQuestAnswers = 0
+
 # PBC.MaxRepliesPerEvent
 #     Description: The most characters that may react to one event, on top of the characters
 #                  a message mentions by name. 0 = no limit (PBC.RollPenaltyOnAnswer alone

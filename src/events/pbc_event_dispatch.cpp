@@ -340,7 +340,8 @@ void PBC_RollBotsForMessage(PBC_EventItem& ev,
 // ---------------------------------------------------------------------------
 // PBC_DispatchWhisperEvent
 // ---------------------------------------------------------------------------
-void PBC_DispatchWhisperEvent(Player* sender, Player* target, const std::string& msg)
+void PBC_DispatchWhisperEvent(Player* sender, Player* target, const std::string& msg,
+                              const std::string* facts)
 {
     if (!PBC_PTR_VALID(sender) || !PBC_PTR_VALID(target)) return;
 
@@ -370,11 +371,13 @@ void PBC_DispatchWhisperEvent(Player* sender, Player* target, const std::string&
             ev.regenRequesterGuid = sender->GetGUID().GetCounter();
     }
 
-    if (PBC_RollChance(g_PBC_ReplyChanceWhisper))
+    if (facts || PBC_RollChance(g_PBC_ReplyChanceWhisper))
     {
         PBC_CharacterSnapshot snap = PBC_SnapshotCharacter(target);
         snap.whisperTargetGuid = sender->GetGUID();
         snap.whisperTargetName = senderName;
+        if (facts)
+            snap.eventFacts = *facts;
         ev.respondingChars.push_back(std::move(snap));
     }
     else
@@ -554,7 +557,9 @@ void PBC_DispatchTriggerEvent(Player* bot)
 void PBC_DispatchPartyMessageEvent(Player* sender, const std::string& msg,
                                     const std::string& senderNameOverride,
                                     uint32_t chatType,
-                                    bool canCreateEvents)
+                                    bool canCreateEvents,
+                                    Player* onlyBot,
+                                    const std::string* facts)
 {
     if (!PBC_PTR_VALID(sender)) return;
 
@@ -579,6 +584,11 @@ void PBC_DispatchPartyMessageEvent(Player* sender, const std::string& msg,
         bots = PBC_FindSubGroupBots(sender);
     else
         bots = PBC_FindNearbyBots(sender);
+
+    // The character an answer was looked up for speaks even when it is not
+    // among the usual listeners (it may stand further away than /say carries).
+    if (PBC_PTR_VALID(onlyBot) && std::find(bots.begin(), bots.end(), onlyBot) == bots.end())
+        bots.push_back(onlyBot);
 
     if (bots.empty())
     {
@@ -606,7 +616,23 @@ void PBC_DispatchPartyMessageEvent(Player* sender, const std::string& msg,
             ev.regenRequesterGuid = sender->GetGUID().GetCounter();
     }
 
-    PBC_RollBotsForMessage(ev, bots, msg);
+    if (PBC_PTR_VALID(onlyBot))
+    {
+        for (Player* bot : bots)
+        {
+            if (bot != onlyBot)
+            {
+                ev.silentCharGuids.push_back(bot->GetGUID().GetCounter());
+                continue;
+            }
+            PBC_CharacterSnapshot snap = PBC_SnapshotCharacter(bot);
+            if (facts)
+                snap.eventFacts = *facts;
+            ev.respondingChars.push_back(std::move(snap));
+        }
+    }
+    else
+        PBC_RollBotsForMessage(ev, bots, msg);
 
     // Party chat inside a raid only reaches the sender's sub-group, so only
     // the real players in that sub-group should receive the history.  Raid

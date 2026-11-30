@@ -41,6 +41,17 @@ You are {char_name}, a {char_gender} {char_race} {char_class}.
 `{event_facts}` is filled per event and per character. Today the "character received an upgrade" event uses it. An event that looks something up for a character, such as an item or a quest a player asked about, can pass its result the same way: give `PBC_DispatchGroupEvent` a `PBC_BotFacts` map, or set `eventFacts` on the character's snapshot.
 
 
+## Item and quest questions
+
+On a CoA realm with SquidBots (mod-playerbots) and CoA Live, a player can link an item or a quest and ask about it: "where do I find these", "best place to farm this", "any prereqs for this?". CoA Live picks the one bot that answers and reads the facts from the world database. With `PBC.ItemQuestAnswers = 1`, that bot's reply is written here: the facts reach the prompt as `{event_facts}`, nobody else replies, and the reply chance isn't rolled. The text starts with "Facts from the server database", so a prompt can tell the model what to do with it:
+
+```
+If the facts start with "Facts from the server database", answer the question from them in one or two short lines. Name only what they name. If they say nothing is known, say you don't know.
+```
+
+With `PBC.ItemQuestAnswers = 0`, or when the module is off, CoA Live says its own plain line.
+
+
 ## Boss notes
 
 The model doesn't know your server's dungeons, so the module never asks it for tactics. You write them. `PBC.BossNotesPath` points to a text file with one boss per line:

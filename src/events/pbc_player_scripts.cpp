@@ -92,12 +92,43 @@ static void HandleChatMessage(Player* sender, uint32 type, uint32 lang,
     if (senderIsBot)
         return;
 
+#ifdef PBC_COA_SQUIDBOTS
+    // A question about a linked item or quest: CoA Live picks the one bot that
+    // answers and looks the facts up, then hands them to PhraseItemQuestAnswer.
+    // A reply rolled here as well would be a second, invented answer.
+    if (CoaLive::AsksItemOrQuest(sender, type, rawMsg))
+        return;
+#endif
+
     bool isGroupChat = (type == CHAT_MSG_PARTY || type == CHAT_MSG_PARTY_LEADER ||
                         type == CHAT_MSG_RAID  || type == CHAT_MSG_RAID_LEADER  ||
                         type == CHAT_MSG_RAID_WARNING);
 
     PBC_DispatchPartyMessageEvent(sender, msg, "", type, isGroupChat);
 }
+
+#ifdef PBC_COA_SQUIDBOTS
+// ---------------------------------------------------------------------------
+// PhraseItemQuestAnswer  (CoaLive::SetItemQuestPhraser)
+//
+// CoA Live looked up the answer to a player's question about an item or a
+// quest for one bot.  When that bot is a character here, it words the answer
+// itself from the facts; false leaves the plain line to CoA Live.
+// ---------------------------------------------------------------------------
+static bool PhraseItemQuestAnswer(Player* bot, Player* asker, uint32 chatType,
+                                  const std::string& question, const std::string& facts)
+{
+    if (!g_PBC_Enable || !g_PBC_ItemQuestAnswers) return false;
+    if (!PBC_PTR_VALID(bot) || !PBC_PTR_VALID(asker) || !PBC_IsBot(bot)) return false;
+
+    const std::string msg = PBC_SanitizeChatMessage(question);
+    if (chatType == CHAT_MSG_WHISPER)
+        PBC_DispatchWhisperEvent(asker, bot, msg, &facts);
+    else
+        PBC_DispatchPartyMessageEvent(asker, msg, "", chatType, /*canCreateEvents=*/true, bot, &facts);
+    return true;
+}
+#endif
 
 // ---------------------------------------------------------------------------
 // DispatchItemFoundEvent  (loot and group rolls)
@@ -168,7 +199,12 @@ PBC_PlayerEvents::PBC_PlayerEvents() : PlayerScript("PBC_PlayerEvents",
     PLAYERHOOK_ON_CREATURE_KILLED_BY_PET,
     PLAYERHOOK_ON_PLAYER_COMPLETE_QUEST,
     PLAYERHOOK_ON_PLAYER_JUST_DIED,
-}) {}
+})
+{
+#ifdef PBC_COA_SQUIDBOTS
+    CoaLive::SetItemQuestPhraser(PhraseItemQuestAnswer);
+#endif
+}
 
 bool PBC_PlayerEvents::OnPlayerCanUseChat(Player* player, uint32 type, uint32 lang,
                                           std::string& msg, Player* receiver)

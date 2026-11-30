@@ -87,8 +87,12 @@ void PBC_RollBotsForMessage(PBC_EventItem& ev,
 // Dispatch a whisper event from sender to target bot.
 // Rolls chance, takes snapshot with whisper target info, pushes PBC_EventItem.
 // Used by both in-game whisper hook and HTTP API whisper endpoint.
+// facts: when given, the whisper is a question whose answer was looked up for
+// the target (an item or a quest the sender asked about).  The target always
+// replies, with the text as its {event_facts}.
 // ---------------------------------------------------------------------------
-void PBC_DispatchWhisperEvent(Player* sender, Player* target, const std::string& msg);
+void PBC_DispatchWhisperEvent(Player* sender, Player* target, const std::string& msg,
+                              const std::string* facts = nullptr);
 
 // ---------------------------------------------------------------------------
 // Pick the trigger event line based on the character's last history message.
@@ -127,11 +131,16 @@ void PBC_DispatchTriggerEvent(Player* bot);
 // where the "sender" may be a name string rather than the actual Player* name).
 // chatType: defaults to CHAT_MSG_PARTY; pass CHAT_MSG_RAID etc. for raid chat.
 // canCreateEvents: defaults to true; set false to prevent secondary events.
+// onlyBot and facts: when given, the message is a question whose answer was
+// looked up for that one character.  It alone replies (no roll), with the
+// text as its {event_facts}; the other characters only hear the message.
 // ---------------------------------------------------------------------------
 void PBC_DispatchPartyMessageEvent(Player* sender, const std::string& msg,
                                     const std::string& senderNameOverride = "",
                                     uint32_t chatType = 0,
-                                    bool canCreateEvents = true);
+                                    bool canCreateEvents = true,
+                                    Player* onlyBot = nullptr,
+                                    const std::string* facts = nullptr);
 
 // ---------------------------------------------------------------------------
 // Adds all real (non-bot) players in the anchor's group (including the anchor

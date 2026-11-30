@@ -80,6 +80,7 @@ extern uint32_t g_PBC_ReplyChanceItemUpgrade;
 extern std::string g_PBC_BossNotesPath;
 extern float       g_PBC_BossAheadRange;
 extern bool        g_PBC_ReplyOnlyToQuestions;
+extern bool        g_PBC_ItemQuestAnswers;
 extern uint32_t    g_PBC_MaxRepliesPerEvent;   // 0 = no limit
 
 extern uint32_t g_PBC_LocationChangeDebounceCycles;

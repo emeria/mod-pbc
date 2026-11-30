@@ -71,6 +71,7 @@ uint32_t g_PBC_ReplyChanceItemUpgrade     = 0;
 std::string g_PBC_BossNotesPath;
 float       g_PBC_BossAheadRange       = 60.0f;
 bool        g_PBC_ReplyOnlyToQuestions = false;
+bool        g_PBC_ItemQuestAnswers = false;
 uint32_t    g_PBC_MaxRepliesPerEvent   = 0;
 
 uint32_t g_PBC_LocationChangeDebounceCycles = 5;
@@ -486,6 +487,7 @@ void PBC_LoadConfig(bool /*isStartup*/)
     g_PBC_BossNotesPath        = sConfigMgr->GetOption<std::string>("PBC.BossNotesPath", "");
     g_PBC_BossAheadRange       = sConfigMgr->GetOption<float>("PBC.BossAheadRange", 60.0f);
     g_PBC_ReplyOnlyToQuestions = sConfigMgr->GetOption<bool>("PBC.ReplyOnlyToQuestions", false);
+    g_PBC_ItemQuestAnswers = sConfigMgr->GetOption<bool>("PBC.ItemQuestAnswers", false);
     g_PBC_MaxRepliesPerEvent   = sConfigMgr->GetOption<uint32_t>("PBC.MaxRepliesPerEvent", 0);
 
     g_PBC_LocationChangeDebounceCycles = sConfigMgr->GetOption<uint32_t>("PBC.LocationChangeDebounceCycles", 5);
