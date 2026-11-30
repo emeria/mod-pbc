@@ -105,6 +105,17 @@ These variables can be used in most prompts and character cards. It's recommende
 - `{pet_info}` — pet/summon status for the character themselves. Empty when the character is not a pet class or not capable. For example "Your wolf Fang is by your side, happy and alert." for a hunter, "Your succubus Alyxia is by your side." for a warlock, "Your risen ghoul Bonechewer is by your side." for a death knight, or "Your water elemental is by your side." for a mage.
 - `{char_group}` — dynamic group status, could be "You are not currently in a group." or "You are currently in a group led by John (male Tauren Druid) with the following members: Jane (female Troll Rogue) and Kevin (male Blood Elf Paladin)." Pet info for other party members is appended comma-separated before the closing period, e.g. ", wolf Fang (Bob's pet), succubus Alyxia (Jane's pet)."
 
+### Game Fact Variables
+
+These variables hold facts read from the game, so a character can speak about what is true instead of making things up. They can be used wherever the general variables can, except `{event_facts}`, which only has a value in `Main.user`. Each one is an empty string when there is nothing to say. See [Game facts](FACTS.md).
+
+- `{char_spec}`: name of the character's active CoA specialization, such as "Protection". Empty on stock AzerothCore.
+- `{char_spec_context}`: the same as a sentence for a context template: "Your specialization is Protection."
+- `{gear_facts}`: the three weakest armor and weapon slots by item level, for example "Your weakest gear: feet (nothing equipped), hands (Worn Leather Gloves, item level 5) and waist (Rough Belt, item level 8)."
+- `{shared_quests}`: quests in the character's log that another party member also has, with objective progress, for example "Quests you share with your party: Red Silk Bandanas (Red Silk Bandana 4/10); The Defias Brotherhood (done, ready to hand in)."
+- `{dungeon_facts}`: inside a dungeon: its name, and for a dungeon with boss notes the boss ahead with its note, for example "You are inside the dungeon Deadmines. The boss Mr. Smite is just ahead. What your party knows about fighting Mr. Smite: ..."
+- `{event_facts}`: a fact that belongs to the current event and to this character, for example what it can do with the item it just received. Use it next to `{event}` in `Main.user`.
+
 ### Main Prompt Variables
 
 These variables can only be used in the `Main.system` and `Main.user` prompts.

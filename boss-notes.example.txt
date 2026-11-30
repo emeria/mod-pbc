@@ -1,0 +1,5 @@
+# Boss notes for Playerbot Characters. See docs/FACTS.md.
+# Copy this file, write your own notes and point PBC.BossNotesPath at the copy.
+#
+# map id | creature entry | order | boss name | note
+36 | 644 | 1 | Rhahk'Zor | Two guards come with him. Kill the guards first, then him.

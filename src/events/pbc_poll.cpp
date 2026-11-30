@@ -6,11 +6,13 @@
 #include "pbc_event_dispatch.h"
 #include "pbc_group_helpers.h"
 #include "pbc_scene_helpers.h"
+#include "pbc_facts_helpers.h"
 #include "pbc_log.h"
 
 #include "Player.h"
 #include "Creature.h"
 #include "Group.h"
+#include "Map.h"
 #include "ObjectAccessor.h"
 #include "WorldSession.h"
 #include "WorldSessionMgr.h"
@@ -307,8 +309,20 @@ void PBC_PollPartyState()
                         state.candidateLocation.clear();
                         state.locationStableCycles = 0;
 
-                        PBC_DispatchGroupEvent(gi.anchor, eventLine, narratorText,
-                                               g_PBC_ReplyChanceLocationChanged);
+                        // Walking into a dungeon is its own moment.  Coming
+                        // back into the same instance (after a wipe) is not.
+                        uint32_t chance = g_PBC_ReplyChanceLocationChanged;
+                        Map* anchorMap = gi.anchor->FindMap();
+                        if (anchorMap && anchorMap->IsDungeon())
+                        {
+                            eventLine = PBC_MakeEventLine(PBC_Localize("The party has entered the dungeon {0}", gi.sharedZone));
+                            narratorText = PBC_Localize("The party entered the dungeon {0}", gi.sharedZone);
+                            chance = anchorMap->GetInstanceId() != state.lastDungeonInstanceId
+                                ? g_PBC_ReplyChanceDungeonEntered : 0;
+                            state.lastDungeonInstanceId = anchorMap->GetInstanceId();
+                        }
+
+                        PBC_DispatchGroupEvent(gi.anchor, eventLine, narratorText, chance);
                     }
                 }
                 else
@@ -332,6 +346,25 @@ void PBC_PollPartyState()
                     PBC_Log(PBC_LogLevel::PBC_DEBUG, "PollPartyState: location debounce on hold — group={} party not all in same zone (candidate='{}')",
                              grpGuid, state.candidateLocation);
                 }
+            }
+        }
+
+        // --- Boss ahead: a boss with a note, alive, close and not yet pulled ---
+        if (g_PBC_ReplyChanceBossAhead > 0 && !gi.anyAliveInCombat && !gi.allDead &&
+            ++state.bossPollCycles >= 3)
+        {
+            state.bossPollCycles = 0;
+
+            std::string bossName;
+            if (PBC_FindBossAhead(gi.anchor, g_PBC_BossAheadRange, bossName))
+            {
+                PBC_Log(PBC_LogLevel::PBC_DEBUG, "PollPartyState: boss ahead: group={} boss='{}' chance={}%",
+                         grpGuid, bossName, g_PBC_ReplyChanceBossAhead);
+
+                PBC_DispatchGroupEvent(gi.anchor,
+                    PBC_MakeEventLine(PBC_Localize("The party is about to fight {0}", bossName)),
+                    PBC_Localize("The party got ready to fight {0}", bossName),
+                    g_PBC_ReplyChanceBossAhead);
             }
         }
 
@@ -364,6 +397,19 @@ void PBC_PollPartyState()
             {
                 PBC_Log(PBC_LogLevel::PBC_DEBUG, "PollPartyState: combat ended debouncing — group={} cycles={}/{}",
                          grpGuid, tracker.combatEndCycles, g_PBC_CombatEndDebounceCycles);
+                continue;
+            }
+
+            if (tracker.wiped && g_PBC_ReplyChanceWipe > 0)
+            {
+                PBC_Log(PBC_LogLevel::PBC_DEBUG, "PollPartyState: party back up after a wipe: group={} chance={}%",
+                         grpGuid, g_PBC_ReplyChanceWipe);
+
+                tracker = PBC_GroupCombatTracker();
+                PBC_DispatchGroupEvent(gi.anchor,
+                    PBC_MakeEventLine(PBC_Localize("The whole party was defeated and has to try again")),
+                    PBC_Localize("The whole party was defeated"),
+                    g_PBC_ReplyChanceWipe, /*notifyRealPlayers=*/false);
                 continue;
             }
 

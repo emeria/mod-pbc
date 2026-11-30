@@ -16,6 +16,7 @@
 
 #include <fmt/core.h>
 #include <algorithm>
+#include <cctype>
 #include <random>
 #include <unordered_set>
 
@@ -105,7 +106,7 @@ void AddTrackedPlayersToEvent(PBC_EventItem& ev, Player* anchor, bool subGroupOn
 // ---------------------------------------------------------------------------
 void PBC_DispatchGroupEvent(Player* anchor, const std::string& eventLine,
                              const std::string& narratorText, uint32_t chance,
-                             bool notifyRealPlayers)
+                             bool notifyRealPlayers, const PBC_BotFacts* botFacts)
 {
     if (!PBC_PTR_VALID(anchor)) return;
 
@@ -143,9 +144,39 @@ void PBC_DispatchGroupEvent(Player* anchor, const std::string& eventLine,
     if (anchorIsReal)
         ev.regenRequesterGuid = anchor->GetGUID().GetCounter();
 
+    bool anchorRolled = false;
+    if (botFacts)
+    {
+        // Only the characters with a fact may speak; the rest hear the event.
+        std::vector<Player*> listed;
+        for (Player* bot : bots)
+        {
+            if (botFacts->count(bot->GetGUID().GetCounter()))
+                listed.push_back(bot);
+            else
+                ev.silentCharGuids.push_back(bot->GetGUID().GetCounter());
+        }
+        if (anchorIsBot && botFacts->count(anchor->GetGUID().GetCounter()))
+        {
+            listed.push_back(anchor);
+            anchorRolled = true;
+        }
+        bots = std::move(listed);
+    }
+
     PBC_RollBotsWithPenalty(ev, bots, chance, "event");
 
-    if (anchorIsBot)
+    if (botFacts)
+    {
+        for (PBC_CharacterSnapshot& snap : ev.respondingChars)
+        {
+            auto factIt = botFacts->find(snap.charGuidRaw);
+            if (factIt != botFacts->end())
+                snap.eventFacts = factIt->second;
+        }
+    }
+
+    if (anchorIsBot && !anchorRolled)
         ev.silentCharGuids.push_back(anchor->GetGUID().GetCounter());
 
     AddTrackedPlayersToEvent(ev, anchor);
@@ -178,6 +209,14 @@ void PBC_RollBotsWithPenalty(PBC_EventItem& ev,
     uint32_t currentChance = baseChance;
     for (Player* bot : bots)
     {
+        if (g_PBC_MaxRepliesPerEvent > 0 && ev.respondingChars.size() >= g_PBC_MaxRepliesPerEvent)
+        {
+            PBC_Log(PBC_LogLevel::PBC_DEBUG, "Roll {} character={} -> silent (MaxRepliesPerEvent reached)",
+                     debugLabel, bot->GetName());
+            ev.silentCharGuids.push_back(bot->GetGUID().GetCounter());
+            continue;
+        }
+
         if (currentChance == 0)
         {
             PBC_Log(PBC_LogLevel::PBC_DEBUG, "Roll {} character={} chance=0% -> silent (no chance left)",
@@ -203,6 +242,33 @@ void PBC_RollBotsWithPenalty(PBC_EventItem& ev,
             ev.silentCharGuids.push_back(bot->GetGUID().GetCounter());
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// PBC_LooksLikeQuestion
+// ---------------------------------------------------------------------------
+bool PBC_LooksLikeQuestion(const std::string& message)
+{
+    if (message.find('?') != std::string::npos)
+        return true;
+
+    size_t start = message.find_first_not_of(" \t");
+    if (start == std::string::npos)
+        return false;
+    size_t end = message.find_first_of(" \t,.!:;", start);
+    std::string first = message.substr(start, end == std::string::npos ? std::string::npos : end - start);
+    std::transform(first.begin(), first.end(), first.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+    static const char* const questionWords[] = {
+        "who", "what", "whats", "what's", "where", "wheres", "where's", "when", "why", "how",
+        "which", "anyone", "anybody", "does", "do", "did", "is", "are", "can", "could",
+        "should", "will", "would"
+    };
+    for (const char* word : questionWords)
+        if (first == word)
+            return true;
+    return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -263,7 +329,11 @@ void PBC_RollBotsForMessage(PBC_EventItem& ev,
     {
         std::vector<Player*> shuffledBots = bots;
         std::shuffle(shuffledBots.begin(), shuffledBots.end(), PBC_GetRNG());
-        PBC_RollBotsWithPenalty(ev, shuffledBots, g_PBC_ReplyChanceMessage, "message");
+
+        uint32_t chance = g_PBC_ReplyChanceMessage;
+        if (g_PBC_ReplyOnlyToQuestions && !PBC_LooksLikeQuestion(message))
+            chance = 0;
+        PBC_RollBotsWithPenalty(ev, shuffledBots, chance, "message");
     }
 }
 

@@ -21,6 +21,8 @@
 
 #ifdef PBC_COA_PLAYERBOTS
 #include "BotAI.h"
+#include "ClassSpecRoles.h"
+#include "AscensionSpecialization.h"
 #include "pbc_bot_helpers.h"
 #endif
 
@@ -472,6 +474,21 @@ std::string PBC_RoleStr(Player* bot)
         default:                 return PBC_Localize("adventurer");
     }
 #endif
+}
+
+std::string PBC_SpecStr(Player* bot)
+{
+#ifdef PBC_COA_PLAYERBOTS
+    // The spec table comes with the Companions module; a spec it doesn't
+    // list gets no name.
+    if (bot)
+        if (uint32 specId = GetAscensionActiveSpecialization(bot))
+            if (char const* name = BotAI::GetSpecName(bot->getClass(), specId))
+                return name;
+#else
+    (void)bot;
+#endif
+    return {};
 }
 
 std::string PBC_CombatRoleContext(std::string const& role)

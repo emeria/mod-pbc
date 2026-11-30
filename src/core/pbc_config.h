@@ -71,6 +71,16 @@ extern uint32_t g_PBC_ReplyChanceHardCombat;
 extern uint32_t g_PBC_ReplyChanceQuestCompleted;
 extern uint32_t g_PBC_ReplyChanceQuestTaken;
 extern uint32_t g_PBC_ReplyChanceLocationChanged;
+extern uint32_t g_PBC_ReplyChanceDungeonEntered;
+extern uint32_t g_PBC_ReplyChanceBossAhead;
+extern uint32_t g_PBC_ReplyChanceWipe;
+extern uint32_t g_PBC_ReplyChanceItemUpgrade;
+
+// Game facts (see docs/FACTS.md)
+extern std::string g_PBC_BossNotesPath;
+extern float       g_PBC_BossAheadRange;
+extern bool        g_PBC_ReplyOnlyToQuestions;
+extern uint32_t    g_PBC_MaxRepliesPerEvent;   // 0 = no limit
 
 extern uint32_t g_PBC_LocationChangeDebounceCycles;
 extern uint32_t g_PBC_CombatEndDebounceCycles;
@@ -130,6 +140,15 @@ struct PBC_CharacterSnapshot
     std::string charLos;
     std::string combatStatus;
     std::string equipment;
+
+    // Game facts (see pbc_facts_helpers.h).  eventFacts belongs to the event
+    // this snapshot was taken for, e.g. what the character can do with the
+    // item it just received.
+    std::string charSpec;
+    std::string gearFacts;
+    std::string sharedQuests;
+    std::string dungeonFacts;
+    std::string eventFacts;
 
     // The character's history at the moment of snapshotting.
     // The event thread appends replies locally so subsequent characters

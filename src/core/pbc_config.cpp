@@ -4,6 +4,7 @@
 #include "pbc_llm.h"
 #include "pbc_http.h"
 #include "pbc_utils.h"
+#include "pbc_facts_helpers.h"
 #include "pbc_log.h"
 #include "Config.h"
 #include "World.h"
@@ -62,6 +63,15 @@ uint32_t g_PBC_ReplyChanceHardCombat    = 25;
 uint32_t g_PBC_ReplyChanceQuestCompleted = 20;
 uint32_t g_PBC_ReplyChanceQuestTaken     = 10;
 uint32_t g_PBC_ReplyChanceLocationChanged = 15;
+uint32_t g_PBC_ReplyChanceDungeonEntered  = 15;
+uint32_t g_PBC_ReplyChanceBossAhead       = 0;
+uint32_t g_PBC_ReplyChanceWipe            = 0;
+uint32_t g_PBC_ReplyChanceItemUpgrade     = 0;
+
+std::string g_PBC_BossNotesPath;
+float       g_PBC_BossAheadRange       = 60.0f;
+bool        g_PBC_ReplyOnlyToQuestions = false;
+uint32_t    g_PBC_MaxRepliesPerEvent   = 0;
 
 uint32_t g_PBC_LocationChangeDebounceCycles = 5;
 uint32_t g_PBC_CombatEndDebounceCycles      = 5;
@@ -468,6 +478,15 @@ void PBC_LoadConfig(bool /*isStartup*/)
     g_PBC_ReplyChanceQuestCompleted = sConfigMgr->GetOption<uint32_t>("PBC.ReplyChanceQuestCompleted", 20);
     g_PBC_ReplyChanceQuestTaken     = sConfigMgr->GetOption<uint32_t>("PBC.ReplyChanceQuestTaken", 10);
     g_PBC_ReplyChanceLocationChanged = sConfigMgr->GetOption<uint32_t>("PBC.ReplyChanceLocationChanged", 15);
+    g_PBC_ReplyChanceDungeonEntered  = sConfigMgr->GetOption<uint32_t>("PBC.ReplyChanceDungeonEntered", 15);
+    g_PBC_ReplyChanceBossAhead       = sConfigMgr->GetOption<uint32_t>("PBC.ReplyChanceBossAhead", 0);
+    g_PBC_ReplyChanceWipe            = sConfigMgr->GetOption<uint32_t>("PBC.ReplyChanceWipe", 0);
+    g_PBC_ReplyChanceItemUpgrade     = sConfigMgr->GetOption<uint32_t>("PBC.ReplyChanceItemUpgrade", 0);
+
+    g_PBC_BossNotesPath        = sConfigMgr->GetOption<std::string>("PBC.BossNotesPath", "");
+    g_PBC_BossAheadRange       = sConfigMgr->GetOption<float>("PBC.BossAheadRange", 60.0f);
+    g_PBC_ReplyOnlyToQuestions = sConfigMgr->GetOption<bool>("PBC.ReplyOnlyToQuestions", false);
+    g_PBC_MaxRepliesPerEvent   = sConfigMgr->GetOption<uint32_t>("PBC.MaxRepliesPerEvent", 0);
 
     g_PBC_LocationChangeDebounceCycles = sConfigMgr->GetOption<uint32_t>("PBC.LocationChangeDebounceCycles", 5);
     g_PBC_CombatEndDebounceCycles      = sConfigMgr->GetOption<uint32_t>("PBC.CombatEndDebounceCycles", 5);
@@ -557,6 +576,16 @@ void PBC_LoadConfig(bool /*isStartup*/)
         g_PBC_ReplyChanceItem,
         g_PBC_ReplyChanceDuel, g_PBC_ReplyChanceLevelUp,
         g_PBC_ReplyChanceHardCombat, g_PBC_ReplyChanceQuestCompleted, g_PBC_ReplyChanceQuestTaken);
+
+    {
+        uint32_t bossNotes = PBC_LoadBossNotes(g_PBC_BossNotesPath);
+        PBC_Log(PBC_LogLevel::PBC_DEFAULT,
+            "Facts: BossNotes={} BossAheadRange={} ReplyOnlyToQuestions={} MaxRepliesPerEvent={} "
+            "Chances: DungeonEntered={}% BossAhead={}% Wipe={}% ItemUpgrade={}%",
+            bossNotes, g_PBC_BossAheadRange, g_PBC_ReplyOnlyToQuestions, g_PBC_MaxRepliesPerEvent,
+            g_PBC_ReplyChanceDungeonEntered, g_PBC_ReplyChanceBossAhead,
+            g_PBC_ReplyChanceWipe, g_PBC_ReplyChanceItemUpgrade);
+    }
 
     PBC_Log(PBC_LogLevel::PBC_DEFAULT,
         "HTTP Server: Port={} Bind='{}' Timeout={}s BaseUrl='{}' PrivateKey={} FrontendPath='{}'",
