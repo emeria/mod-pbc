@@ -19,6 +19,7 @@
 #include "WorldSessionMgr.h"
 #include "SharedDefines.h"
 #include "GameTime.h"
+#include "ScriptMgr.h"
 
 PBC_WorldScript::PBC_WorldScript() : WorldScript("PBC_WorldScript") {}
 
@@ -388,6 +389,7 @@ void PBC_WorldScript::OnUpdate(uint32_t diff)
                             WorldPacket data;
                             ChatHandler::BuildChatPacket(data, msgType, LANG_UNIVERSAL, bot, nullptr, action.text);
                             grp->BroadcastPacket(&data, false, grp->GetMemberGroup(bot->GetGUID()));
+                            sScriptMgr->OnPlayerbotChat(bot, msgType, action.text);
                         }
                         else
                         {
@@ -411,6 +413,7 @@ void PBC_WorldScript::OnUpdate(uint32_t diff)
                             WorldPacket data;
                             ChatHandler::BuildChatPacket(data, msgType, LANG_UNIVERSAL, bot, nullptr, action.text);
                             grp->BroadcastPacket(&data, false);
+                            sScriptMgr->OnPlayerbotChat(bot, msgType, action.text);
                         }
                         else
                         {
